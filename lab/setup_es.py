@@ -36,7 +36,7 @@ def make_index(fresh=False):
 RULES = [
     ("lab-port-scan-remote", "Port_Scan_From_Remote_IP",
      "A single external (non-internal) source address attempted connections to many distinct ports on a host.",
-     "medium", 47, 'event.dataset:"lab.conn" and not source.ip:"10.10.0.0/24" and not source.ip:"192.0.2.10"',
+     "medium", 47, 'event.dataset:"lab.conn" and not source.ip:"10.10.0.0/24" and not source.ip:"100.64.0.10"',
      {"field": ["source.ip"], "value": 1, "cardinality": [{"field": "destination.port", "value": 20}]}),
     ("lab-internal-port-scan", "Internal_Port_Scanning",
      "A single internal source address attempted connections to many distinct ports on another internal host.",

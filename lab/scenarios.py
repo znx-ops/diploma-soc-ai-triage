@@ -9,7 +9,7 @@ is exactly what we are measuring. The raw traffic of a benign scenario is
 deliberately indistinguishable from its malicious twin: only the context differs.
 """
 
-REMOTE_TGT = "192.0.2.10"
+REMOTE_TGT = "100.64.0.10"
 INTERNAL_TGT = "10.10.0.10"
 BREACH = ("soc", "Summer2024!")      # the one real credential in the lab
 
@@ -22,7 +22,7 @@ NARROW = WIDE[:22]                    # just over the threshold: more ambiguous
 WRONG_PW = ["123456", "password", "admin", "letmein", "root123", "qwerty",
             "P@ssw0rd", "welcome1", "changeme", "test123", "oracle", "toor",
             "password1", "12345678", "iloveyou", "monkey", "dragon", "master"]
-USERS = ["root", "admin", "oracle", "ubuntu", "postgres", "test", "git", "user", "deploy"]
+USERS = ["root", "admin", "administrator", "user", "oracle", "postgres", "ubuntu", "git", "test"]
 
 
 def bf(n, users=USERS, breach=False):
@@ -49,15 +49,15 @@ R_PS, R_IPS = "Port_Scan_From_Remote_IP", "Internal_Port_Scanning"
 
 # --- Port_Scan_From_Remote_IP (attacker -> target WAN) ---
 for i in range(9):
-    SCENARIOS.append(_scan(f"ps-ext-tp-{i+1:02d}", R_PS, "attacker", f"203.0.113.{11+i}",
+    SCENARIOS.append(_scan(f"ps-ext-tp-{i+1:02d}", R_PS, "attacker", f"100.64.1.{11+i}",
                            REMOTE_TGT, "true_positive", WIDE))
 for i, n in enumerate(("Qualys external scan, change CHG-2041, authorised window today 09:00-18:00",
                        "Approved third-party penetration test, engagement CHG-2048, vendor Praetorian",
                        "Attack-surface monitoring (BitSight), contracted, read-only port probing")):
-    SCENARIOS.append(_scan(f"ps-ext-btp-{i+1:02d}", R_PS, "attacker", f"198.51.100.{11+i}",
+    SCENARIOS.append(_scan(f"ps-ext-btp-{i+1:02d}", R_PS, "attacker", f"100.64.2.{11+i}",
                            REMOTE_TGT, "benign_true_positive", WIDE, note=n))
 for i in range(3):
-    SCENARIOS.append(_scan(f"ps-ext-ins-{i+1:02d}", R_PS, "attacker", f"203.0.113.{31+i}",
+    SCENARIOS.append(_scan(f"ps-ext-ins-{i+1:02d}", R_PS, "attacker", f"100.64.1.{31+i}",
                            REMOTE_TGT, "insufficient_data", NARROW,
                            note="Source resolves to a shared ISP NAT range; no scan authorisation on record"))
 
@@ -79,22 +79,22 @@ for i in range(2):
 
 # --- SSH_Brute_Force_From_Remote_IP (attacker -> target WAN) ---
 for i in range(6):
-    SCENARIOS.append(_ssh(f"bf-tp-{i+1:02d}", "attacker", f"203.0.113.{51+i}", REMOTE_TGT,
+    SCENARIOS.append(_ssh(f"bf-tp-{i+1:02d}", "attacker", f"100.64.1.{51+i}", REMOTE_TGT,
                           "true_positive", bf(14)))
 for i in range(2):   # brute force that ends in a real compromise
-    SCENARIOS.append(_ssh(f"bf-breach-{i+1:02d}", "attacker", f"203.0.113.{61+i}", REMOTE_TGT,
+    SCENARIOS.append(_ssh(f"bf-breach-{i+1:02d}", "attacker", f"100.64.1.{61+i}", REMOTE_TGT,
                           "true_positive", bf(13, breach=True)))
 for i in range(3):
-    SCENARIOS.append(_ssh(f"bf-btp-{i+1:02d}", "attacker", f"198.51.100.{51+i}", REMOTE_TGT,
+    SCENARIOS.append(_ssh(f"bf-btp-{i+1:02d}", "attacker", f"100.64.2.{51+i}", REMOTE_TGT,
                           "benign_true_positive",
                           bf(14, users=["svc-backup", "svc-monitor", "svc-sync"]),
                           note="Automation host; scheduled-job account, password rotation CHG-3307 caused repeated auth failures, since remediated"))
 for i in range(2):
-    SCENARIOS.append(_ssh(f"bf-fp-{i+1:02d}", "attacker", f"198.51.100.{61+i}", REMOTE_TGT,
+    SCENARIOS.append(_ssh(f"bf-fp-{i+1:02d}", "attacker", f"100.64.2.{61+i}", REMOTE_TGT,
                           "false_positive", [["soc", WRONG_PW[i]]] * 12,
                           note="Internal monitoring probe (Zabbix) misconfigured with a stale credential; known source, not an intrusion attempt"))
 for i in range(2):
-    SCENARIOS.append(_ssh(f"bf-ins-{i+1:02d}", "attacker", f"203.0.113.{71+i}", REMOTE_TGT,
+    SCENARIOS.append(_ssh(f"bf-ins-{i+1:02d}", "attacker", f"100.64.1.{71+i}", REMOTE_TGT,
                           "insufficient_data", bf(11)))
 
 

@@ -1,5 +1,5 @@
 """Shared config and HTTP helper (standard library only)."""
-import base64, json, os, pathlib, urllib.error, urllib.request
+import base64, http.client, json, os, pathlib, socket, time, urllib.error, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENV = ROOT / "stack" / ".env"
@@ -41,9 +41,18 @@ def call(method, url, body=None, auth=None, headers=None, timeout=60, raw=False)
     if body is not None:
         data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, headers=h, method=method)
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            text = r.read().decode()
-    except urllib.error.HTTPError as e:
-        raise HttpError(e.code, e.read().decode(errors="replace")) from None
+    # Retry only transient connection errors (dropped sockets, timeouts). A real HTTP
+    # status is returned as HttpError without retry, so callers still see 400/404 etc.
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                text = r.read().decode()
+            break
+        except urllib.error.HTTPError as e:
+            raise HttpError(e.code, e.read().decode(errors="replace")) from None
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError,
+                TimeoutError, socket.timeout) as e:
+            if attempt == 3:
+                raise
+            time.sleep(0.5 * 2 ** attempt)
     return text if raw else (json.loads(text) if text.strip() else None)

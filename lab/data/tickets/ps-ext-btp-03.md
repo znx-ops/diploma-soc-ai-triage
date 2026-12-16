@@ -1,0 +1,51 @@
+# Ticket: Port_Scan_From_Remote_IP on 100.64.2.13
+
+Incident Title: Port Scan Detected from Remote IP
+
+Detection Rule: Port_Scan_From_Remote_IP
+
+Description:
+
+At 2026-12-16 20:02:21Z, potential port scanning activity was detected originating from remote IP address 100.64.2.13 using source port multiple (39 distinct) and targeting destination IP address 100.64.0.10 on destination port multiple (39 distinct).
+
+This activity may indicate network reconnaissance or an attempt to identify exposed services on the target system.
+
+
+## Evidence (from Elasticsearch)
+- Source IP: 100.64.2.13  (classification: external / remote (outside the corporate network))
+- Destination IP(s): 100.64.0.10
+- Connection attempts: 39
+- Distinct destination ports: 39  (21, 22, 23, 25, 53, 80, 110, 111, 135, 139, 143, 389, 443, 445, 465, 587, 631, 993, 995, 1025, 1433, 1521, 2049, 3306, 3389 ...)
+- Distinct source ports: 39
+- Port responses: 5 open, 34 closed
+- Activity window: 2026-12-16 20:02:21Z to 2026-12-16 20:02:21Z
+
+Asset context (from CMDB):
+- Attack-surface monitoring (BitSight), contracted, read-only port probing
+
+```json
+{
+  "@timestamp": "2026-12-16T20:28:10.674Z",
+  "source.ip": "100.64.2.13",
+  "event.kind": "signal"
+}
+```
+
+---
+
+**AI triage (advice only, an analyst decides)**
+
+Verdict: **false_positive**, severity **low**, model confidence 0.80, escalate: no
+
+The alert shows a potential port scan, but the asset context indicates it is part of a read-only attack-surface monitoring tool. The single point in time suggests it may be a false positive.
+
+**Evidence**
+- The alert indicates a potential port scan from 100.64.2.13 to 100.64.0.10 with 39 distinct destination ports.
+- The asset context mentions attack-surface monitoring (BitSight), which is read-only and likely not a real attack.
+- The activity window is a single point in time, suggesting it may be a false positive or a test.
+
+**Recommended actions**
+- Verify if the BitSight monitoring tool is generating false positives.
+- Check if the IP 100.64.2.13 is a known benign source or part of a test environment.
+
+Model: qwen3:8b

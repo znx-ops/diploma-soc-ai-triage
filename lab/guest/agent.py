@@ -9,8 +9,7 @@ Jobs:
 import concurrent.futures as cf
 import ipaddress, json, os, pty, random, select, socket, subprocess, sys, time
 
-LAB = [ipaddress.ip_network(n) for n in ("10.10.0.0/24", "192.0.2.0/24",
-                                         "198.51.100.0/24", "203.0.113.0/24")]
+LAB = [ipaddress.ip_network(n) for n in ("10.10.0.0/24", "100.64.0.0/10")]
 
 
 def check(ip):

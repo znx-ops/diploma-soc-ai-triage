@@ -20,7 +20,7 @@ DATA.mkdir(exist_ok=True)
 ASSETS_PATH = DATA / "assets.json"
 AUTH = basic("elastic", os.environ["ELASTIC_PASSWORD"])
 RULE_NAMES = {"Port_Scan_From_Remote_IP", "Internal_Port_Scanning", "SSH_Brute_Force_From_Remote_IP"}
-TARGET_IP = {"attacker": "192.0.2.10", "internal": "10.10.0.10"}
+TARGET_IP = {"attacker": "100.64.0.10", "internal": "10.10.0.10"}
 
 
 def clean_previous():
@@ -85,6 +85,15 @@ kill -0 "$(cat /run/lab-sensor.pid)" && echo SENSOR_OK || { cat /var/log/lab-sen
 
 
 # ---------- traffic ----------
+def stop_vms():
+    subprocess.run([str(LAB / "lab.sh"), "stop"], capture_output=True, timeout=120)
+
+
+def stop_kibana():
+    subprocess.run(["docker", "compose", "-f", str(BETA / "stack" / "compose.yml"), "stop", "kibana"],
+                   capture_output=True, timeout=120)
+
+
 def run_traffic(scenarios):
     by_runner = defaultdict(list)
     for s in scenarios:
@@ -145,7 +154,7 @@ def collect_and_index(src_to_scn, since_epoch):
         d = {"@timestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(ts)) + "Z",
              "event": {"dataset": "lab.ssh", "outcome": "success" if m["res"] == "Accepted" else "failure"},
              "source": {"ip": m["ip"], "port": int(m["port"])},
-             "destination": {"ip": TARGET_IP["attacker"]},
+             "destination": {"ip": TARGET_IP["attacker"], "port": 22},
              "user": {"name": m["user"], "known": not bool(m["invalid"])}}
         scn = src_to_scn.get(m["ip"])
         if scn:
@@ -186,8 +195,10 @@ def wait_for_alerts(expected, minutes=6):
 def forward_and_triage():
     import importlib
     os.environ["LAB_ASSETS"] = str(ASSETS_PATH)
+    os.environ["LAB_EVIDENCE_INDEX"] = "lab-logs"   # pull real evidence into each alert
+    os.environ["LAB_TEMPLATES_DIR"] = str(LAB / "templates")   # per-rule incident templates
     import forwarder, worker
-    importlib.reload(forwarder)   # pick up LAB_ASSETS
+    importlib.reload(forwarder)   # pick up LAB_ASSETS / LAB_EVIDENCE_INDEX / LAB_TEMPLATES_DIR
     importlib.reload(worker)
     log("forwarding alerts to TheHive (with asset enrichment)")
     n = 0
@@ -211,7 +222,10 @@ def hive_lab_alerts():
     for a in alerts:
         obs = call("POST", f"{HIVE}/api/v1/query",
                    {"query": [{"_name": "getAlert", "idOrName": a["_id"]}, {"_name": "observables"}]}, **H)
-        ip = next((o["data"] for o in obs if o.get("dataType") == "ip"), None)
+        # pick the SOURCE ip specifically (enrichment also adds destination.ip observables)
+        ip = next((o["data"] for o in obs if o.get("dataType") == "ip" and o.get("message") == "source.ip"), None)
+        if not ip:
+            ip = next((o["data"] for o in obs if o.get("dataType") == "ip"), None)
         a["_src_ip"] = ip
         out[a["_id"]] = a
     return out
@@ -282,6 +296,28 @@ def score(scenarios):
     return metrics, out_csv
 
 
+def export_tickets(scenarios):
+    """Write one filled ticket per scenario: the templated incident + evidence (alert description)
+    plus the model's triage, exactly as they sit in TheHive."""
+    H = {"auth": "Bearer " + os.environ["HIVE_TRIAGE_KEY"], "headers": {"X-Organisation": ORG}}
+    alerts = hive_lab_alerts()
+    by_ip = newest_by_ip(alerts, {s["src"] for s in scenarios})
+    tdir = DATA / "tickets"
+    tdir.mkdir(exist_ok=True)
+    n = 0
+    for s in scenarios:
+        a = by_ip.get(s["src"])
+        if not a:
+            continue
+        comments = call("POST", f"{HIVE}/api/v1/query",
+                        {"query": [{"_name": "getAlert", "idOrName": a["_id"]}, {"_name": "comments"}]}, **H)
+        triage = comments[0]["message"] if comments else "_(no AI triage written)_"
+        (tdir / f"{s['id']}.md").write_text(
+            f"# Ticket: {a.get('title')}\n\n{a.get('description','')}\n\n---\n\n{triage}\n")
+        n += 1
+    log(f"wrote {n} tickets to {tdir}")
+
+
 def main():
     scenarios = SCENARIOS[:int(os.environ["LAB_LIMIT"])] if os.environ.get("LAB_LIMIT") else SCENARIOS
     ASSETS_PATH.write_text(json.dumps({s["src"]: s["note"] for s in scenarios if s["note"]}, indent=2))
@@ -296,9 +332,12 @@ def main():
     src_to_scn = {s["src"]: s["id"] for s in scenarios}
     log("collecting and indexing logs")
     collect_and_index(src_to_scn, start_epoch)
+    log("traffic captured; powering down the VMs to free memory for triage")
+    stop_vms()      # VMs are idle once traffic is captured; frees ~1.5 GB before the model loads
     wait_for_alerts(len(scenarios))
     forward_and_triage()
     metrics, out_csv = score(scenarios)
+    export_tickets(scenarios)
     log("=== metrics ===")
     log(json.dumps(metrics, indent=2))
     log("CSV:", out_csv)

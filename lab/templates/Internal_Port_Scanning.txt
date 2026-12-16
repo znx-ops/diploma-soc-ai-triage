@@ -1,0 +1,9 @@
+Incident Title: Internal Port Scanning Activity Detected
+
+Detection Rule: Internal_Port_Scanning
+
+Description:
+
+At [timestamp], potential internal port scanning activity was detected originating from internal IP address [source.ip] using source port [source.port] and targeting destination IP address [destination.ip] on destination port [destination.port].
+
+This activity may indicate internal network reconnaissance, unauthorized service discovery, or potential preparation for lateral movement within the organization's network.

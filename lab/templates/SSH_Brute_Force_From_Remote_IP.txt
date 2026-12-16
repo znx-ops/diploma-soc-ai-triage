@@ -1,0 +1,9 @@
+Incident Title: SSH Brute-Force Attempt Detected from Remote IP
+
+Detection Rule: SSH_Brute_Force_From_Remote_IP
+
+Description:
+
+At [timestamp], multiple suspicious SSH authentication attempts were detected originating from remote IP address [source.ip] using source port [source.port] and targeting destination IP address [destination.ip] on destination port [destination.port].
+
+This activity may indicate a brute-force attack attempting to gain unauthorized access to the target system through repeated SSH authentication attempts.

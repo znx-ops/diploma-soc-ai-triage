@@ -1,0 +1,9 @@
+Incident Title: Port Scan Detected from Remote IP
+
+Detection Rule: Port_Scan_From_Remote_IP
+
+Description:
+
+At [timestamp], potential port scanning activity was detected originating from remote IP address [source.ip] using source port [source.port] and targeting destination IP address [destination.ip] on destination port [destination.port].
+
+This activity may indicate network reconnaissance or an attempt to identify exposed services on the target system.

@@ -22,9 +22,9 @@ netcfg() { # mgmt by DHCP, lab NICs static
   echo "version: 2"; echo "ethernets:"
   echo "  mgmt: {match: {macaddress: '52:54:00:aa:00:0$1'}, set-name: mgmt, dhcp4: true}"
   case $2 in
-    target) echo "  wan: {match: {macaddress: '52:54:00:bb:00:01'}, set-name: wan, addresses: [192.0.2.10/24], routes: [{to: 198.51.100.0/24, via: 192.0.2.1}, {to: 203.0.113.0/24, via: 192.0.2.1}]}"
+    target) echo "  wan: {match: {macaddress: '52:54:00:bb:00:01'}, set-name: wan, addresses: [100.64.0.10/24], routes: [{to: 100.64.1.0/24, via: 100.64.0.1}, {to: 100.64.2.0/24, via: 100.64.0.1}]}"
             echo "  lan: {match: {macaddress: '52:54:00:cc:00:01'}, set-name: lan, addresses: [10.10.0.10/24]}" ;;
-    attacker) echo "  wan: {match: {macaddress: '52:54:00:bb:00:02'}, set-name: wan, addresses: [192.0.2.1/24]}" ;;
+    attacker) echo "  wan: {match: {macaddress: '52:54:00:bb:00:02'}, set-name: wan, addresses: [100.64.0.1/24]}" ;;
     internal) echo "  lan: {match: {macaddress: '52:54:00:cc:00:02'}, set-name: lan, addresses: [10.10.0.50/24]}" ;;
   esac; }
 seed() {

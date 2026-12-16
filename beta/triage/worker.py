@@ -99,8 +99,12 @@ def triage(alert, con):
         try:
             reply = ask(prompt)
             result = check(json.loads(reply))
-        except (ValueError, KeyError, TypeError) as e:
-            print("invalid reply:", e, flush=True)
+        except Exception as e:
+            # Invalid reply, or a transport failure (e.g. the model server was
+            # OOM-killed and is restarting). Either way, fail this one alert and
+            # let the batch continue rather than aborting the whole run.
+            print("triage attempt failed:", e, flush=True)
+            time.sleep(2)
         con.execute("INSERT INTO audit(alert_id,model,prompt,reply,ok,seconds) VALUES(?,?,?,?,?,?)",
                     (alert["_id"], MODEL, prompt, reply, result is not None, round(time.time() - start, 2)))
         con.commit()
