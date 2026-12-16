@@ -1,0 +1,7 @@
+.env
+stack/data/
+stack/thehive/config/index.conf
+stack/thehive/config/secret.conf
+triage.db
+__pycache__/
+logs/

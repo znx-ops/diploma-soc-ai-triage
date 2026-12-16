@@ -1,0 +1,89 @@
+# Scaled-down beta, based on StrangeBeeCorp/docker "testing". Not for production.
+# No Cortex, Flow or Redis. All ports are bound to this PC only.
+name: soc-beta
+services:
+  cassandra:
+    image: cassandra:4.1.12
+    user: "${HOST_UID}:${HOST_GID}"
+    restart: "no"
+    environment:
+      CASSANDRA_CLUSTER_NAME: TheHive
+      CASSANDRA_NUM_TOKENS: "4"
+      MAX_HEAP_SIZE: 1024M
+      HEAP_NEWSIZE: 256M
+    volumes:
+      - ./data/cassandra:/var/lib/cassandra
+      - ./data/cassandra-logs:/var/log/cassandra
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces' || exit 1"]
+      start_period: 120s
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
+    restart: "no"
+    environment:
+      discovery.type: single-node
+      cluster.name: soc-beta
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.authc.api_key.enabled: "true"
+      xpack.ml.enabled: "false"
+      ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    ports:
+      - "127.0.0.1:9200:9200"
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs -u \"elastic:$$ELASTIC_PASSWORD\" http://localhost:9200/_cat/health || exit 1"]
+      start_period: 60s
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.19.26
+    restart: "no"
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: "${KIBANA_PASSWORD}"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: "${KIBANA_ENCRYPTION_KEY}"
+      XPACK_SECURITY_ENCRYPTIONKEY: "${KIBANA_ENCRYPTION_KEY}"
+      XPACK_REPORTING_ENCRYPTIONKEY: "${KIBANA_ENCRYPTION_KEY}"
+      TELEMETRY_OPTIN: "false"
+      NODE_OPTIONS: "--max-old-space-size=1024"
+    ports:
+      - "127.0.0.1:5601:5601"
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+
+  thehive:
+    image: strangebee/thehive:6.0.0-3
+    user: "${HOST_UID}:${HOST_GID}"
+    restart: "no"
+    command: "--no-config --no-config-secret"
+    environment:
+      JAVA_OPTS: "-Xms1280M -Xmx1280M -XX:MaxMetaspaceSize=400m -XX:ReservedCodeCacheSize=250m"
+    volumes:
+      - ./thehive/config:/etc/thehive:ro
+      - ./data/thehive-files:/opt/thp/thehive/files
+      - ./data/thehive-logs:/var/log/thehive
+    ports:
+      - "127.0.0.1:9000:9000"
+    mem_limit: 2g
+    memswap_limit: 2g
+    depends_on:
+      cassandra: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+volumes:
+  esdata:

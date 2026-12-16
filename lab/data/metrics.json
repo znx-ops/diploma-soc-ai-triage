@@ -1,0 +1,39 @@
+{
+  "scenarios": 45,
+  "alerts_triaged": 45,
+  "missing_alerts": [],
+  "accuracy": 0.733,
+  "by_rule": {
+    "SSH_Brute_Force_From_Remote_IP": {
+      "n": 15,
+      "accuracy": 0.667
+    },
+    "Internal_Port_Scanning": {
+      "n": 15,
+      "accuracy": 0.733
+    },
+    "Port_Scan_From_Remote_IP": {
+      "n": 15,
+      "accuracy": 0.8
+    }
+  },
+  "confusion": {
+    "true_positive -> true_positive": 26,
+    "benign_true_positive -> benign_true_positive": 5,
+    "insufficient_data -> true_positive": 7,
+    "benign_true_positive -> false_positive": 4,
+    "benign_true_positive -> insufficient_data": 1,
+    "false_positive -> false_positive": 2
+  },
+  "dangerous_misses": [],
+  "true_threats": {
+    "n": 26,
+    "called_true_positive": 26,
+    "handled_safely": 26
+  },
+  "benign_alerts": {
+    "n": 12,
+    "correctly_downranked": 11,
+    "escalated_as_real": 0
+  }
+}

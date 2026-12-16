@@ -1,0 +1,19 @@
+{
+  "198.51.100.11": "Qualys external scan, change CHG-2041, authorised window today 09:00-18:00",
+  "198.51.100.12": "Approved third-party penetration test, engagement CHG-2048, vendor Praetorian",
+  "198.51.100.13": "Attack-surface monitoring (BitSight), contracted, read-only port probing",
+  "203.0.113.31": "Source resolves to a shared ISP NAT range; no scan authorisation on record",
+  "203.0.113.32": "Source resolves to a shared ISP NAT range; no scan authorisation on record",
+  "203.0.113.33": "Source resolves to a shared ISP NAT range; no scan authorisation on record",
+  "10.10.0.50": "Approved internal vulnerability scanner (Nessus), weekly window Wed 12:00-18:00, CHG-1042",
+  "10.10.0.55": "IT asset-discovery service (Lansweeper), continuous inventory, approved",
+  "10.10.0.56": "Nessus scanner, secondary node, same approved weekly window CHG-1042",
+  "10.10.0.57": "Security team internal pentest host, engagement CHG-2210",
+  "10.10.0.70": "Developer workstation; owner on leave, no change ticket found",
+  "10.10.0.71": "Developer workstation; owner on leave, no change ticket found",
+  "198.51.100.51": "Automation host; scheduled-job account, password rotation CHG-3307 caused repeated auth failures, since remediated",
+  "198.51.100.52": "Automation host; scheduled-job account, password rotation CHG-3307 caused repeated auth failures, since remediated",
+  "198.51.100.53": "Automation host; scheduled-job account, password rotation CHG-3307 caused repeated auth failures, since remediated",
+  "198.51.100.61": "Internal monitoring probe (Zabbix) misconfigured with a stale credential; known source, not an intrusion attempt",
+  "198.51.100.62": "Internal monitoring probe (Zabbix) misconfigured with a stale credential; known source, not an intrusion attempt"
+}

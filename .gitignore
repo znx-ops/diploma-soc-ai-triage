@@ -1,0 +1,28 @@
+# --- secrets (generated on first run; never commit) ---
+beta/stack/.env
+beta/stack/thehive/config/secret.conf
+beta/stack/thehive/config/index.conf
+**/*.pem
+**/*.key
+
+# --- lab VM working dir: generated SSH keypair, disk images, seeds, pids, consoles ---
+lab/vm/
+
+# --- downloaded images / binaries (fetched by scripts; too big for git) ---
+lab/debian/*.qcow2
+lab/filebeat/
+*.deb
+*.iso
+
+# --- runtime state / data volumes ---
+beta/stack/data/
+beta/data/
+beta/logs/
+lab/logs/
+*.pid
+triage.db
+*.db
+
+# --- python ---
+__pycache__/
+*.pyc
